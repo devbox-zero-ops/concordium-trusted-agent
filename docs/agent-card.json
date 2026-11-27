@@ -1,0 +1,117 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "ConcordTrust x402 Gateway",
+  "description": "CIS-8004 and CIS-8 identity-gated x402 payment gateway on Concordium using Protocol 10 V1 Sponsored Transactions and Web3 ID ZKP Verify-and-Access policy enforcement.",
+  "url": "https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json",
+  "version": "1.0.0",
+  "active": true,
+  "x402Support": true,
+  "supportedTrust": [
+    "concordium-cis-8004",
+    "concordium-cis-8",
+    "concordium-web3id-zkp",
+    "x402-sponsored-v1"
+  ],
+  "defaultInputModes": [
+    "application/json",
+    "text/markdown"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/markdown"
+  ],
+  "authentication": {
+    "schemes": [
+      "concordium-cis-8004-badge",
+      "x402-concordium-exact"
+    ]
+  },
+  "skills": [
+    {
+      "id": "verify-agent-badge",
+      "name": "CIS-8004 Badge & Card Integrity Verification",
+      "description": "Verifies on-chain CIS-8004 badge liveness, SHA-256 agent card anchoring, and CIS-8 external EVM key bindings via Concordium Agent Registry MCP.",
+      "tags": ["cis-8004", "cis-8", "identity", "verification"]
+    },
+    {
+      "id": "x402-sponsored-settlement",
+      "name": "x402 Protocol 10 Sponsored Payment Gating",
+      "description": "Issues HTTP 402 Payment Required challenges for CAIP-2 ccd:4221332d34e1694168c2a0c0b3fd0f27 and co-signs Protocol 10 V1 gasless sponsored transfers after policy approval.",
+      "tags": ["x402", "sponsored-transactions", "ccd", "usdr", "payments"]
+    },
+    {
+      "id": "web3id-zkp-policy",
+      "name": "Concordium Web3 ID ZKP Verify-and-Access",
+      "description": "Evaluates zero-knowledge identity statements (age, jurisdiction, accredited entity) and rolling microCCD spend caps before authorizing agentic spend.",
+      "tags": ["zkp", "web3-id", "compliance", "policy"]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": null,
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3XSLuJcXg6xEua6iBPnWacc3iWh93yEDMCqX8FbE3RDSbEnT9P"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3XSLuJcXg6xEua6iBPnWacc3iWh93yEDMCqX8FbE3RDSbEnT9P",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "externalReference": {
+            "kind": "Cis8",
+            "namespace": "eip155:1",
+            "identifier": "0xe4c8739bCC488bD98978CE976511735e0499d432",
+            "contractAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "services": {
+            "x402Gateway": "https://devbox-zero-ops.github.io/concordium-trusted-agent/",
+            "agentRegistryMcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "agentRegistryIndexer": "https://agent-registry-indexer.concordium.com/status"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/3XSLuJcXg6xEua6iBPnWacc3iWh93yEDMCqX8FbE3RDSbEnT9P",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "services": [
+    {
+      "name": "A2A",
+      "endpoint": "https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json",
+      "version": "1.0.0"
+    },
+    {
+      "name": "MCP",
+      "endpoint": "https://agent-registry-mcp.concordium.com/mcp",
+      "version": "2025-03-26"
+    },
+    {
+      "name": "x402",
+      "endpoint": "http://127.0.0.1:4020/api/v1/trusted-inference",
+      "version": "2.0"
+    }
+  ],
+  "registrations": [
+    {
+      "agentId": 10157,
+      "agentRegistry": "eip155:1:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  ],
+  "provider": {
+    "organization": "DevBox Zero Ops",
+    "url": "https://github.com/devbox-zero-ops/concordium-trusted-agent"
+  },
+  "documentationUrl": "https://devbox-zero-ops.github.io/concordium-trusted-agent/"
+}

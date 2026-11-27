@@ -1,0 +1,52 @@
+{
+  "name": "concordium-trusted-agent",
+  "version": "1.0.0",
+  "description": "ConcordTrust x402 Gateway — CIS-8004 / CIS-8 identity-gated agentic payment gateway on Concordium using x402 Protocol 10 sponsored transactions and Web3 ID ZKP verification.",
+  "type": "module",
+  "license": "MIT",
+  "author": "DevBox Zero Ops",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devbox-zero-ops/concordium-trusted-agent.git"
+  },
+  "homepage": "https://devbox-zero-ops.github.io/concordium-trusted-agent/",
+  "keywords": [
+    "concordium",
+    "x402",
+    "cis-8004",
+    "cis-8",
+    "erc-8004",
+    "a2a",
+    "mcp",
+    "zkp",
+    "sponsored-transactions",
+    "trusted-agents"
+  ],
+  "bin": {
+    "concordtrust": "./src/cli.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "cli": "tsx src/cli.ts",
+    "gateway": "tsx src/x402-gateway.ts",
+    "status": "tsx src/cli.ts status",
+    "simulate": "tsx src/cli.ts simulate-x402"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "^12.1.0",
+    "@x402/concordium": "^2.32.0",
+    "@x402/core": "^2.32.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
