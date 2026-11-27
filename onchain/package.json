@@ -1,0 +1,16 @@
+{
+  "name": "concordtrust-onchain-proof",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prove": "tsx setup-and-prove.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "^12.1.0",
+    "@x402/concordium": "^2.32.0",
+    "@x402/core": "latest",
+    "@scure/bip39": "^1.5.4",
+    "tsx": "^4.19.2"
+  }
+}

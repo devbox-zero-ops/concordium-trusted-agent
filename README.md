@@ -6,7 +6,21 @@ Built by **DevBox Zero Ops** for the **Encode Club · Concordium Trusted Agents 
 
 - **Live Dashboard (GitHub Pages)**: `https://devbox-zero-ops.github.io/concordium-trusted-agent/`
 - **Hosted Agent Card (ERC-8004 + A2A v1.0)**: `https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json`
+- **Live CIS-8004 Badge Verification**: `https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9U9kRNmTudwdikLrZa`
 - **Production Roadmap**: [PATH_TO_PRODUCTION.md](./PATH_TO_PRODUCTION.md)
+
+---
+
+## Verified Concordium Testnet On-Chain Proofs (`ccd:4221332d34e1694168c2a0c0b3fd0f27`)
+
+All transactions below were executed headlessly via `onchain/setup-and-prove.ts` (`@concordium/web-sdk` v12 + `@x402/concordium` v2.32) and finalized on **Concordium Testnet** (full machine-readable receipts in [`onchain/ONCHAIN_PROOF.json`](./onchain/ONCHAIN_PROOF.json)):
+
+| Milestone | Details | Finalized Explorer Proof |
+| --- | --- | --- |
+| **CIS-8004 Agent NFT Registration (`<12802, 0>`)** | Token ID **`1550`** · Badge **`JyP9U9kRNmTudwdikLrZa`** · Owner `3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s` · Status `Active` | [`12d04495...5c6105c`](https://testnet.ccdexplorer.io/transaction/12d04495d22643419fe5fce87092d63d250d2a8a171c86c5b662185b75c6105c) |
+| **Protocol 10 V1 Sponsored Transfer (`@x402/concordium`)** | `exact` scheme · `0.1 CCD` (`100000` microCCD) paid by Agent `3HW1...qw8s` with gas sponsored by Facilitator `4m2T...m3HB` (`verify: true`, `settle: true`) | [`57f665dc...149aadf`](https://testnet.ccdexplorer.io/transaction/57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf) |
+| **Agent Account 0 Credential Deployment** | `3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s` (funded 20,000 Testnet CCD) | [`dc545c58...005e694`](https://testnet.ccdexplorer.io/transaction/dc545c5814cfafbfc9fe276e39f984da0c35c75b6c6139cec3925fddc005e694) |
+| **Sponsor / Facilitator Account 1 Deployment** | `4m2T63WsJEBXdgjAoFNfaKXYLkDuRDDmxmSfRpTS3wLAS2m3HB` (funded 20,000 Testnet CCD) | [`cefcab57...3ad9753`](https://testnet.ccdexplorer.io/transaction/cefcab57d5fee79ec52b82718f93ef41e6e182c51f977791206692a5b3ad9753) |
 
 ---
 
