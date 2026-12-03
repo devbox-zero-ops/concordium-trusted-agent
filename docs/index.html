@@ -308,6 +308,29 @@
     </header>
 
     <div class="section-title">
+      <span>Verified Concordium Testnet On-Chain Proofs (All 4 Finalized)</span>
+      <span class="status-tag tag-ok">BADGE #1550 · LIVE VALID</span>
+    </div>
+    <div class="card" style="margin-bottom: 24px;">
+      <div class="metric-row">
+        <span class="metric-label">1. CIS-8004 Agent NFT Mint (&lt;12802, 0&gt;) — Token #1550 · <code>JyP9U9kRNmTudwdikLrZa</code></span>
+        <a class="metric-val" style="color: var(--accent); text-decoration: none;" href="https://testnet.ccdexplorer.io/transaction/12d04495d22643419fe5fce87092d63d250d2a8a171c86c5b662185b75c6105c" target="_blank" rel="noreferrer">12d04495...5c6105c ↗</a>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">2. CIS-8004 SHA-256 Metadata Hash Anchor (<code>setAgentURI</code> · <code>66e14fc3...99187bb</code>)</span>
+        <a class="metric-val" style="color: var(--accent); text-decoration: none;" href="https://testnet.ccdexplorer.io/transaction/956e6f8a4088ecdb369e62485290975dfee517227233a75bf88915e93679c04b" target="_blank" rel="noreferrer">956e6f8a...679c04b ↗</a>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">3. CIS-8 Cross-Chain EVM Key Binding (&lt;12801, 0&gt; · <code>eip155:1:0xe4c8...d432</code>)</span>
+        <a class="metric-val" style="color: var(--accent); text-decoration: none;" href="https://testnet.ccdexplorer.io/transaction/6d1b8c23cd9a97be0aa1c20648b3ac9a3401a796f56b7020cd9df46a48815fa5" target="_blank" rel="noreferrer">6d1b8c23...8815fa5 ↗</a>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">4. Protocol 10 V1 Sponsored x402 Transfer (<code>0.1 CCD</code> · Gas Sponsored by <code>4m2T...m3HB</code>)</span>
+        <a class="metric-val" style="color: var(--accent); text-decoration: none;" href="https://testnet.ccdexplorer.io/transaction/57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf" target="_blank" rel="noreferrer">57f665dc...149aadf ↗</a>
+      </div>
+    </div>
+
+    <div class="section-title">
       <span>Live Concordium Agent Registry Indexer Telemetry</span>
       <button class="secondary" id="refresh-status-btn" type="button">Refresh Live Status</button>
     </div>
@@ -359,8 +382,10 @@
         </div>
         <div class="input-row">
           <button id="run-sim-btn" type="button">Run End-to-End x402 Flow</button>
+          <button id="verify-chain-btn" class="secondary" type="button">Verify EU AI Act Audit Chain</button>
+          <button id="export-audit-btn" class="secondary" type="button">Download Audit JSON</button>
         </div>
-        <pre class="console" id="sim-output">Press "Run End-to-End x402 Flow" to execute Policy Guard -&gt; 402 Challenge -&gt; Protocol 10 V1 Sponsored Settlement.</pre>
+        <pre class="console" id="sim-output">Press "Run End-to-End x402 Flow" to execute Policy Guard -&gt; 402 Challenge -&gt; Protocol 10 V1 Sponsored Settlement -&gt; EU AI Act Art. 12 Hash-Chained Audit Entry.</pre>
       </div>
     </div>
 
@@ -454,34 +479,46 @@
 
       pill.className = "status-tag tag-warn";
       pill.textContent = "QUERYING...";
-      out.textContent = "POST " + MCP_URL + " (tools/call -> check_badge)...";
+      out.textContent = "Querying live Concordium Agent Registry badge verification for " + id + "...";
 
       try {
-        const res = await fetch(MCP_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json, text/event-stream"
-          },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: Date.now(),
-            method: "tools/call",
-            params: { name: "check_badge", arguments: { id, network } }
-          })
-        });
-        const text = await res.text();
-        const rpc = JSON.parse(text);
-        const contentText = rpc?.result?.content?.[0]?.text;
-        const parsed = contentText ? JSON.parse(contentText) : rpc;
-        const validCount = parsed?.summary?.valid ?? (parsed?.is_active ? 1 : 0);
-        pill.className = validCount > 0 ? "status-tag tag-ok" : "status-tag tag-warn";
-        pill.textContent = validCount > 0 ? "VERIFIED (" + validCount + ")" : "0 ACTIVE BADGES";
+        let parsed;
+        if (network === "testnet" && /^[1-9A-HJ-NP-Za-km-z]{18,32}$/.test(id)) {
+          const restRes = await fetch("https://agent-registry-mcp.concordium.com/v1/check-badge/" + encodeURIComponent(id));
+          if (!restRes.ok) throw new Error("HTTP " + restRes.status);
+          parsed = await restRes.json();
+        } else {
+          const res = await fetch(MCP_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json, text/event-stream"
+            },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: Date.now(),
+              method: "tools/call",
+              params: { name: "check_badge", arguments: { id, network } }
+            })
+          });
+          const text = await res.text();
+          let rawJson = text;
+          if (text.includes("data:")) {
+            const lines = text.split(/\r?\n/).filter((l) => l.startsWith("data:"));
+            rawJson = lines[lines.length - 1].slice(5).trim();
+          }
+          const rpc = JSON.parse(rawJson);
+          const contentText = rpc?.result?.content?.[0]?.text;
+          parsed = contentText ? JSON.parse(contentText) : rpc;
+        }
+        const isValid = parsed?.badge_valid === true || (parsed?.summary?.valid ?? 0) > 0 || parsed?.is_active === true;
+        pill.className = isValid ? "status-tag tag-ok" : "status-tag tag-warn";
+        pill.textContent = parsed?.badge_valid === true ? "BADGE VALID (14/14)" : isValid ? "VERIFIED" : "ISSUES FOUND";
         out.textContent = JSON.stringify(parsed, null, 2);
       } catch (err) {
         pill.className = "status-tag tag-err";
         pill.textContent = "ERROR";
-        out.textContent = "Live MCP request failed (check network/CORS): " + err.message;
+        out.textContent = "Live badge verification request failed: " + err.message;
       }
     }
 
@@ -507,6 +544,24 @@
       return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
+    const browserAuditChain = [];
+
+    async function appendBrowserAudit(eventObj) {
+      const prevHash = browserAuditChain.length > 0 ? browserAuditChain[browserAuditChain.length - 1].entryHash : "0".repeat(64);
+      const payload = {
+        seq: browserAuditChain.length + 1,
+        timestamp: new Date().toISOString(),
+        controlPlaneLayer: "post-hoc-audit-evidence",
+        regulationReference: "EU-AI-Act-Art-12",
+        ...eventObj,
+        prevHash
+      };
+      const entryHash = await sha256HexBrowser(JSON.stringify(payload));
+      const full = { ...payload, entryHash };
+      browserAuditChain.push(full);
+      return full;
+    }
+
     async function runSimulation() {
       const amount = Number(document.getElementById("sim-amount-input").value || 0);
       const badgeOk = document.getElementById("chk-badge").checked;
@@ -524,24 +579,47 @@
       if (amount <= 0 || amount > 500000) reasons.push("Per-tx cap exceeded (max 500,000 microCCD)");
 
       if (reasons.length > 0) {
+        const auditRecord = await appendBrowserAudit({
+          eventType: "policy_denied",
+          agentId: "JyP9U9kRNmTudwdikLrZa",
+          httpStatus: 403,
+          requestedMicroCcd: String(amount),
+          gasSponsored: false,
+          reasons
+        });
         pill.className = "status-tag tag-err";
         pill.textContent = "403 POLICY DENIED";
         out.textContent = JSON.stringify({
           httpStatus: 403,
-          stage: "Pre-Flight Policy Guard",
+          stage: "Pre-Flight Policy Guard (Guardrail)",
           gasSponsored: false,
-          reasons
+          reasons,
+          accountabilityRecord: auditRecord
         }, null, 2);
         return;
       }
 
-      const txHash = await sha256HexBrowser(
+      const simTxHash = await sha256HexBrowser(
         `concordtrust:${amount}:${Date.now()}:ccd:4221332d34e1694168c2a0c0b3fd0f27`
       );
+      const auditRecord = await appendBrowserAudit({
+        eventType: "x402_payment_settled",
+        agentId: "JyP9U9kRNmTudwdikLrZa",
+        httpStatus: 200,
+        requestedMicroCcd: String(amount),
+        gasSponsored: true,
+        settlementTxHash: simTxHash
+      });
       pill.className = "status-tag tag-ok";
       pill.textContent = "200 SETTLED";
       out.textContent = JSON.stringify({
-        step1_policyGuard: { allowed: true, badge: "Active", cis8: "eip155:1:0xe4c8...d432", zkp: "verified" },
+        step1_policyGuard: {
+          allowed: true,
+          badge: "Active (#1550 JyP9U9kRNmTudwdikLrZa)",
+          cardSha256: "66e14fc30ed3258c6b09949711b7979c35a98d4df995c95afa41080ab99187bb",
+          cis8: "eip155:1:0xe4c8739bCC488bD98978CE976511735e0499d432",
+          zkp: "verified"
+        },
         step2_http402Challenge: {
           status: 402,
           x402Version: 2,
@@ -550,27 +628,74 @@
           asset: "CCD",
           amount: String(amount),
           extra: {
-            feePayer: "2zqgdLU9hpajqS5W1CWkRLoqCoUnLSt3YGNCaig6LGBbv2usqs",
+            feePayer: "4m2T63WsJEBXdgjAoFNfaKXYLkDuRDDmxmSfRpTS3wLAS2m3HB",
             protocolVersion: 10,
             sponsored: true
           }
         },
         step3_sponsoredSettlement: {
           status: 200,
+          sender: "3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s",
           gasPaidByAgent: "0 CCD",
           gasSponsoredByFacilitator: true,
-          txHash,
-          explorerUrl: "https://ccdexplorer.io/testnet/transaction/" + txHash
-        }
+          simulatedTxHash: simTxHash,
+          realFinalizedTestnetProof: "https://testnet.ccdexplorer.io/transaction/57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf"
+        },
+        step4_accountabilityAuditTrail: auditRecord
       }, null, 2);
+    }
+
+    async function verifyBrowserAuditChain() {
+      const out = document.getElementById("sim-output");
+      const pill = document.getElementById("sim-status-pill");
+      if (browserAuditChain.length === 0) {
+        await runSimulation();
+      }
+      let expectedPrev = "0".repeat(64);
+      let valid = true;
+      for (const entry of browserAuditChain) {
+        const { entryHash, ...payload } = entry;
+        const recomputed = await sha256HexBrowser(JSON.stringify(payload));
+        if (entry.prevHash !== expectedPrev || recomputed !== entryHash) {
+          valid = false;
+          break;
+        }
+        expectedPrev = entryHash;
+      }
+      pill.className = valid ? "status-tag tag-ok" : "status-tag tag-err";
+      pill.textContent = valid ? "AUDIT CHAIN VALID (" + browserAuditChain.length + ")" : "TAMPER DETECTED";
+      out.textContent = JSON.stringify({
+        schema: "concordtrust-eu-ai-act-audit/v1",
+        integrity: { valid, count: browserAuditChain.length, headHash: expectedPrev },
+        entries: browserAuditChain
+      }, null, 2);
+    }
+
+    function downloadBrowserAudit() {
+      const payload = JSON.stringify({
+        schema: "concordtrust-eu-ai-act-audit/v1",
+        generatedAt: new Date().toISOString(),
+        count: browserAuditChain.length,
+        entries: browserAuditChain
+      }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "concordtrust-eu-ai-act-audit.json";
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     document.getElementById("refresh-status-btn").addEventListener("click", loadIndexerStatus);
     document.getElementById("verify-badge-btn").addEventListener("click", verifyBadgeLive);
     document.getElementById("load-card-btn").addEventListener("click", loadLocalAgentCard);
     document.getElementById("run-sim-btn").addEventListener("click", runSimulation);
+    document.getElementById("verify-chain-btn").addEventListener("click", verifyBrowserAuditChain);
+    document.getElementById("export-audit-btn").addEventListener("click", downloadBrowserAudit);
 
     loadIndexerStatus();
+    verifyBadgeLive();
   </script>
 </body>
 </html>

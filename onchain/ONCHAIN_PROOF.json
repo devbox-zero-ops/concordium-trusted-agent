@@ -3,7 +3,7 @@
   "network": "concordium:testnet",
   "caip2": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
   "grpcEndpoint": "grpc.testnet.concordium.com:20000",
-  "generatedAt": "2026-11-27T19:08:32.950Z",
+  "generatedAt": "2026-12-03T20:06:26.027Z",
   "accounts": {
     "agent": {
       "address": "3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s",
@@ -147,6 +147,45 @@
           ]
         }
       ]
+    },
+    "liveCheckBadgeRest": {
+      "token_id": 1550,
+      "token_address": "JyP9U9kRNmTudwdikLrZa",
+      "agent_uri": "https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json",
+      "http_status": 200,
+      "card_sha256": "66e14fc30ed3258c6b09949711b7979c35a98d4df995c95afa41080ab99187bb",
+      "on_chain": {
+        "owner_account": "3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s",
+        "status": "Active",
+        "agent_uri": "https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json",
+        "metadata_hash_hex": "66e14fc30ed3258c6b09949711b7979c35a98d4df995c95afa41080ab99187bb"
+      },
+      "checks": {
+        "on_chain_agent_found": true,
+        "status_active": true,
+        "has_agent_uri": true,
+        "card_fetched": true,
+        "hash_matches_on_chain": true,
+        "badge_present": true,
+        "badge_embedding": "extension",
+        "badge_well_formed": true,
+        "token_address_matches": true,
+        "owner_matches": true,
+        "contracts_match": true,
+        "verify_present": true,
+        "extension_conformant": true,
+        "verification_present": true
+      },
+      "badge_valid": true,
+      "issues": [],
+      "network": "testnet",
+      "expected": {
+        "chain": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+        "contracts": {
+          "cis8004": "12802,0",
+          "cis8": "12801,0"
+        }
+      }
     }
   },
   "x402SponsoredTransfer": {
@@ -171,5 +210,34 @@
     "transactionHash": "57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf",
     "explorerUrl": "https://testnet.ccdexplorer.io/transaction/57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf",
     "blockHash": "983a16e09b7404f9bb2d07db729c330fb824463cdbde8499696328933be0abec"
+  },
+  "cis8004MetadataHashAnchor": {
+    "contract": {
+      "index": 12802,
+      "subindex": 0
+    },
+    "receiveName": "CIS-8004.setAgentURI",
+    "tokenId": 1550,
+    "agentUri": "https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json",
+    "metadataHashHex": "66e14fc30ed3258c6b09949711b7979c35a98d4df995c95afa41080ab99187bb",
+    "transactionHash": "956e6f8a4088ecdb369e62485290975dfee517227233a75bf88915e93679c04b",
+    "explorerUrl": "https://testnet.ccdexplorer.io/transaction/956e6f8a4088ecdb369e62485290975dfee517227233a75bf88915e93679c04b",
+    "blockHash": "fa824682c605350c1723ad0a584e82e58c54407a1654d2593735a6025ec9c723"
+  },
+  "cis8ExternalKeyRegistration": {
+    "contract": {
+      "index": 12801,
+      "subindex": 0
+    },
+    "receiveName": "CIS-8.registerExternalKey",
+    "concordiumAccount": "3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s",
+    "externalNamespace": "eip155:1",
+    "externalKeyType": "secp256k1-uncompressed",
+    "externalEvmAddress": "0xe4c8739bCC488bD98978CE976511735e0499d432",
+    "externalPublicKeyHex": "040b6ac4026f8c750c17bd03f400e14fc121e38bdcc17ae02b954b4044fe2359723bacf18f9a0f57748ae244362d1f328fe284e7aad9cd9fbae6e63595d58b58d1",
+    "proofScheme": "ethereum-personal-sign",
+    "transactionHash": "6d1b8c23cd9a97be0aa1c20648b3ac9a3401a796f56b7020cd9df46a48815fa5",
+    "explorerUrl": "https://testnet.ccdexplorer.io/transaction/6d1b8c23cd9a97be0aa1c20648b3ac9a3401a796f56b7020cd9df46a48815fa5",
+    "blockHash": "aed8ace3acc791e50c523eb604ddb25f9274cd32b1afd4dab3f4675fb85de1d3"
   }
 }

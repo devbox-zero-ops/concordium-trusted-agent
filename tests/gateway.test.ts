@@ -7,6 +7,7 @@ import {
   McpRpcError,
   type CheckBadgeResult,
 } from "../src/mcp-client.js";
+import { AccountabilityLedger } from "../src/accountability-ledger.js";
 import { TrustPolicyGuard, sha256Hex, type Web3IdZkpProof } from "../src/policy-guard.js";
 import {
   ConcordTrustX402Client,
@@ -422,5 +423,111 @@ describe("docs/agent-card.json schema validation", () => {
     expect(badgeExt?.params.externalReference.namespace).toBe("eip155:1");
     expect(badgeExt?.params.externalReference.identifier).toMatch(/^0x[0-9a-fA-F]{40}$/);
     expect(card.registrations[0]?.agentId).toBe(10157);
+  });
+});
+
+describe("AccountabilityLedger (EU AI Act Art. 12) & Live Badge Integrity", () => {
+  it("builds a tamper-evident SHA-256 hash chain and detects retroactive mutation", () => {
+    const ledger = new AccountabilityLedger();
+    ledger.record({
+      eventType: "policy_denied",
+      network: CONCORDIUM_TESTNET_CAIP2,
+      agentId: "revoked-agent",
+      httpStatus: 403,
+      requestedMicroCcd: 50_000n,
+      policyAllowed: false,
+      policyReasons: ["CIS-8004 badge is inactive"],
+      gasSponsored: false,
+    });
+    const settled = ledger.record({
+      eventType: "x402_payment_settled",
+      network: CONCORDIUM_TESTNET_CAIP2,
+      agentId: "JyP9U9kRNmTudwdikLrZa",
+      httpStatus: 200,
+      requestedMicroCcd: 100_000n,
+      policyAllowed: true,
+      settlementTxHash: "57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf",
+      gasSponsored: true,
+    });
+
+    const verified = ledger.verifyChain();
+    expect(verified.valid).toBe(true);
+    expect(verified.count).toBe(2);
+    expect(verified.headHash).toBe(settled.entryHash);
+
+    const tampered = ledger.getEntries();
+    tampered[1]!.requestedMicroCcd = "1";
+    const tamperCheck = ledger.verifyChain(tampered);
+    expect(tamperCheck.valid).toBe(false);
+    expect(tamperCheck.brokenAtSeq).toBe(2);
+    expect(tamperCheck.reason).toContain("Tampered payload");
+  });
+
+  it("records full 402 -> 200 accountability trail and exposes GET /api/v1/audit-trail", async () => {
+    const cardHash = sha256Hex('{"name":"ConcordTrust Audit Test"}');
+    const guard = new TrustPolicyGuard({
+      maxPerTxMicroCcd: 500_000n,
+      maxDailyMicroCcd: 2_000_000n,
+      requireCardHashMatch: true,
+      requireCis8EvmLink: true,
+      requireWeb3IdZkp: false,
+    });
+
+    const gateway = new ConcordTrustX402Gateway({
+      payTo: TEST_ACCOUNT,
+      feePayer: TEST_SPONSOR,
+      priceAtomic: "50000",
+      policyGuard: guard,
+      resolveBadge: async (id) =>
+        id === "JyP9U9kRNmTudwdikLrZa" ? makeActiveBadge(cardHash) : { network: "testnet", is_active: false },
+    });
+
+    await gateway.start(0);
+    try {
+      const client = new ConcordTrustX402Client({
+        senderAccount: TEST_ACCOUNT,
+        agentBadgeId: "JyP9U9kRNmTudwdikLrZa",
+        agentCardSha256Hex: cardHash,
+        claimedEvmAddress: TEST_EVM,
+      });
+      const res = await client.requestPaidResource(`${gateway.getBaseUrl()}/api/v1/trusted-inference`, {
+        prompt: "audit-verified inference",
+      });
+      expect(res.challengeStatus).toBe(402);
+      expect(res.finalStatus).toBe(200);
+
+      const auditResp = await fetch(`${gateway.getBaseUrl()}/api/v1/audit-trail`);
+      expect(auditResp.status).toBe(200);
+      const bundle = (await auditResp.json()) as {
+        schema: string;
+        integrity: { valid: boolean; count: number };
+        entries: Array<{ eventType: string; controlPlaneLayer: string; regulationReference: string }>;
+      };
+      expect(bundle.schema).toBe("concordtrust-eu-ai-act-audit/v1");
+      expect(bundle.integrity.valid).toBe(true);
+      expect(bundle.integrity.count).toBe(2); // 402 challenge + 200 settled
+      expect(bundle.entries[0]?.eventType).toBe("x402_challenge_issued");
+      expect(bundle.entries[1]?.eventType).toBe("x402_payment_settled");
+      expect(bundle.entries[1]?.controlPlaneLayer).toBe("post-hoc-audit-evidence");
+      expect(bundle.entries[1]?.regulationReference).toBe("EU-AI-Act-Art-12");
+    } finally {
+      await gateway.stop();
+    }
+  });
+
+  it("verifies live CIS-8004 badge #1550 (JyP9U9kRNmTudwdikLrZa) has badge_valid=true on Concordium Testnet", async () => {
+    const resp = await fetch("https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9U9kRNmTudwdikLrZa");
+    expect(resp.status).toBe(200);
+    const data = (await resp.json()) as {
+      badge_valid: boolean;
+      token_id: number;
+      issues: unknown[];
+      checks: { hash_matches_on_chain: boolean; status_active: boolean };
+    };
+    expect(data.token_id).toBe(1550);
+    expect(data.badge_valid).toBe(true);
+    expect(data.checks.status_active).toBe(true);
+    expect(data.checks.hash_matches_on_chain).toBe(true);
+    expect(data.issues).toEqual([]);
   });
 });

@@ -13,11 +13,13 @@ Built by **DevBox Zero Ops** for the **Encode Club · Concordium Trusted Agents 
 
 ## Verified Concordium Testnet On-Chain Proofs (`ccd:4221332d34e1694168c2a0c0b3fd0f27`)
 
-All transactions below were executed headlessly via `onchain/setup-and-prove.ts` (`@concordium/web-sdk` v12 + `@x402/concordium` v2.32) and finalized on **Concordium Testnet** (full machine-readable receipts in [`onchain/ONCHAIN_PROOF.json`](./onchain/ONCHAIN_PROOF.json)):
+All transactions below were executed headlessly via `onchain/setup-and-prove.ts` & `onchain/anchor-and-bind-cis8.ts` (`@concordium/web-sdk` v12 + `@x402/concordium` v2.32) and finalized on **Concordium Testnet** (full machine-readable receipts in [`onchain/ONCHAIN_PROOF.json`](./onchain/ONCHAIN_PROOF.json)). Live official badge validation at [`/v1/check-badge/JyP9U9kRNmTudwdikLrZa`](https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9U9kRNmTudwdikLrZa) returns **`"badge_valid": true`** (`14/14` checks passing, `0` issues):
 
 | Milestone | Details | Finalized Explorer Proof |
 | --- | --- | --- |
 | **CIS-8004 Agent NFT Registration (`<12802, 0>`)** | Token ID **`1550`** · Badge **`JyP9U9kRNmTudwdikLrZa`** · Owner `3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s` · Status `Active` | [`12d04495...5c6105c`](https://testnet.ccdexplorer.io/transaction/12d04495d22643419fe5fce87092d63d250d2a8a171c86c5b662185b75c6105c) |
+| **CIS-8004 SHA-256 Metadata Anchor (`<12802, 0>`)** | `CIS-8004.setAgentURI` pinning exact SHA-256 `66e14fc3...99187bb` of live `agent-card.json` on-chain (`badge_valid: true`, `issues: []`) | [`956e6f8a...679c04b`](https://testnet.ccdexplorer.io/transaction/956e6f8a4088ecdb369e62485290975dfee517227233a75bf88915e93679c04b) |
+| **CIS-8 Cross-Chain EVM Key Binding (`<12801, 0>`)** | `CIS-8.registerExternalKey` linking `eip155:1` Ethereum address `0xe4c8739bCC488bD98978CE976511735e0499d432` via EIP-191 `ethereum-personal-sign` over 243 canonical bytes | [`6d1b8c23...8815fa5`](https://testnet.ccdexplorer.io/transaction/6d1b8c23cd9a97be0aa1c20648b3ac9a3401a796f56b7020cd9df46a48815fa5) |
 | **Protocol 10 V1 Sponsored Transfer (`@x402/concordium`)** | `exact` scheme · `0.1 CCD` (`100000` microCCD) paid by Agent `3HW1...qw8s` with gas sponsored by Facilitator `4m2T...m3HB` (`verify: true`, `settle: true`) | [`57f665dc...149aadf`](https://testnet.ccdexplorer.io/transaction/57f665dc91afdadb7c50163716ab59ab79de5a9857fd4413642f9ede4149aadf) |
 | **Agent Account 0 Credential Deployment** | `3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s` (funded 20,000 Testnet CCD) | [`dc545c58...005e694`](https://testnet.ccdexplorer.io/transaction/dc545c5814cfafbfc9fe276e39f984da0c35c75b6c6139cec3925fddc005e694) |
 | **Sponsor / Facilitator Account 1 Deployment** | `4m2T63WsJEBXdgjAoFNfaKXYLkDuRDDmxmSfRpTS3wLAS2m3HB` (funded 20,000 Testnet CCD) | [`cefcab57...3ad9753`](https://testnet.ccdexplorer.io/transaction/cefcab57d5fee79ec52b82718f93ef41e6e182c51f977791206692a5b3ad9753) |
@@ -35,6 +37,7 @@ Autonomous agents paying for APIs via HTTP `402` face two unsolved problems on l
 
 - **Pre-Flight Trust Gate (`src/policy-guard.ts`)**: Before issuing a sponsored payment challenge, the gateway verifies the caller's **CIS-8004** badge liveness (`is_active`), **SHA-256** Agent Card integrity against the on-chain `metadata_hash`, **CIS-8** external EVM key binding (`eip155:1`), rolling per-tx and 24-hour microCCD spend caps, and optional **Concordium Web3 ID ZKP** statements. Revoked or non-compliant agents are rejected with `403 Forbidden` before any gas is sponsored.
 - **Gasless Protocol 10 Sponsored x402 (`src/x402-gateway.ts`)**: Compliant agents receive an `@x402/concordium` v2 `402 Payment Required` challenge (`ccd:4221332d34e1694168c2a0c0b3fd0f27`) containing `extra.feePayer`. The agent signs a **Protocol 10 V1 Sponsored Transaction** paying `0 CCD` in gas, and the gateway facilitator validates expiry/amount, co-signs gas, and settles with deterministic ConcordiumBFT finality.
+- **EU AI Act Article 12 Accountability Ledger (`src/accountability-ledger.ts`)**: Explicitly separates **pre-flight guardrails** (`TrustPolicyGuard`) from **post-hoc tamper-evident audit evidence**. Every `403` deny, `402` challenge, and `200` settlement is appended to a SHA-256 hash-chained ledger exposed at `GET /api/v1/audit-trail` with cryptographic chain verification and JSONL export.
 
 ---
 

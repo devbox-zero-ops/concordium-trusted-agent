@@ -14,6 +14,7 @@ import {
   ConcordiumAgentMcpClient,
   type CheckBadgeResult,
 } from "./mcp-client.js";
+import { AccountabilityLedger } from "./accountability-ledger.js";
 import {
   TrustPolicyGuard,
   type PolicyDecision,
@@ -154,6 +155,7 @@ export class ConcordTrustX402Gateway {
   readonly asset: string;
   readonly priceAtomic: string;
   readonly policyGuard: TrustPolicyGuard;
+  readonly auditLedger: AccountabilityLedger;
   private readonly serverScheme = new ServerExactConcordiumScheme();
   private readonly resolveBadge?: GatewayConfig["resolveBadge"];
   private readonly settlePayment?: GatewayConfig["settlePayment"];
@@ -168,6 +170,7 @@ export class ConcordTrustX402Gateway {
     this.asset = config.asset ?? CCD_ASSET_IDENTIFIER;
     this.priceAtomic = config.priceAtomic ?? "50000"; // 0.05 CCD
     this.policyGuard = config.policyGuard;
+    this.auditLedger = new AccountabilityLedger();
     this.resolveBadge = config.resolveBadge;
     this.settlePayment = config.settlePayment;
     this.agentCard = config.agentCard;
@@ -336,6 +339,11 @@ export class ConcordTrustX402Gateway {
       return;
     }
 
+    if (url.pathname === "/api/v1/audit-trail" && req.method === "GET") {
+      writeJson(res, 200, this.auditLedger.exportAuditBundle());
+      return;
+    }
+
     if (
       url.pathname === "/api/v1/trusted-inference" ||
       url.pathname === "/api/v1/trusted-resource"
@@ -391,9 +399,19 @@ export class ConcordTrustX402Gateway {
     });
 
     if (!decision.allowed) {
+      const auditEntry = this.auditLedger.record({
+        eventType: "policy_denied",
+        network: this.network,
+        agentId,
+        httpStatus: 403,
+        requestedMicroCcd: requestedAmount,
+        policyDecision: decision,
+        gasSponsored: false,
+      });
       writeJson(res, 403, {
         error: "Policy Denied",
         policy: decision,
+        auditEntryHash: auditEntry.entryHash,
       });
       return;
     }
@@ -406,6 +424,15 @@ export class ConcordTrustX402Gateway {
       : paymentHeaderRaw;
 
     if (!paymentHeader) {
+      this.auditLedger.record({
+        eventType: "x402_challenge_issued",
+        network: this.network,
+        agentId: decision.agentId,
+        httpStatus: 402,
+        requestedMicroCcd: requestedAmount,
+        policyDecision: decision,
+        gasSponsored: false,
+      });
       const challenge: GatewayChallengeBody = {
         x402Version: 2,
         error: "Payment Required",
@@ -445,6 +472,17 @@ export class ConcordTrustX402Gateway {
       : await this.defaultSettle(paymentPayload, requirements);
 
     const newDailySpend = this.policyGuard.recordSpend(agentId, requestedAmount);
+    const auditEntry = this.auditLedger.record({
+      eventType: "x402_payment_settled",
+      network: this.network,
+      agentId,
+      httpStatus: 200,
+      requestedMicroCcd: requestedAmount,
+      policyDecision: decision,
+      settlementTxHash: receipt.txHash,
+      explorerUrl: receipt.explorerUrl,
+      gasSponsored: receipt.gasSponsored,
+    });
 
     writeJson(
       res,
@@ -460,6 +498,13 @@ export class ConcordTrustX402Gateway {
           dailySpentMicroCcd: newDailySpend.toString(),
         },
         settlement: receipt,
+        accountability: {
+          seq: auditEntry.seq,
+          regulationReference: auditEntry.regulationReference,
+          controlPlaneLayer: auditEntry.controlPlaneLayer,
+          entryHash: auditEntry.entryHash,
+          prevHash: auditEntry.prevHash,
+        },
       },
       {
         "PAYMENT-RESPONSE": encodeBase64Json(receipt),
