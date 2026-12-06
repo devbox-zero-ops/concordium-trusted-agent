@@ -700,10 +700,10 @@ if (isDirectEntry) {
   const port = Number(process.env.PORT ?? 4020);
   const payTo =
     process.env.CONCORDIUM_PAY_TO ??
-    "3XSLuJcXg6xEua6iBPnWacc3iWh93yEDMCqX8FbE3RDSbEnT9P";
+    "3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s";
   const feePayer =
     process.env.CONCORDIUM_SPONSOR ??
-    "2zqgdLU9hpajqS5W1CWkRLoqCoUnLSt3YGNCaig6LGBbv2usqs";
+    "4m2T63WsJEBXdgjAoFNfaKXYLkDuRDDmxmSfRpTS3wLAS2m3HB";
 
   const mcpClient = new ConcordiumAgentMcpClient({ defaultNetwork: "testnet" });
   const policyGuard = new TrustPolicyGuard(

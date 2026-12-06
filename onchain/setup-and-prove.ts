@@ -86,11 +86,11 @@ function saveSecrets(secrets: WalletSecrets): void {
 }
 
 function explorerTxUrl(txHash: string): string {
-  return `https://testnet.ccdexplorer.io/transaction/${txHash}`;
+  return `https://ccdexplorer.io/testnet/transaction/${txHash}`;
 }
 
 function explorerAccountUrl(address: string): string {
-  return `https://testnet.ccdexplorer.io/account/${address}`;
+  return `https://ccdexplorer.io/testnet/account/${address}`;
 }
 
 function sleep(ms: number): Promise<void> {

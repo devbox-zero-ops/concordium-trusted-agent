@@ -106,7 +106,13 @@ function normalizeHex(hex: string | null | undefined): string | null {
 function extractPrimaryAgent(badge: CheckBadgeResult): BadgeAgentEntry | null {
   if (Array.isArray(badge.agents) && badge.agents.length > 0) {
     const active = badge.agents.find(
-      (a) => a.is_active === true || a.status?.toLowerCase() === "active" || a.valid === true,
+      (a) =>
+        a.is_active === true ||
+        a.status?.toLowerCase() === "active" ||
+        a.on_chain?.status?.toLowerCase() === "active" ||
+        a.checks?.status_active === true ||
+        a.badge_valid === true ||
+        a.valid === true,
     );
     return active ?? badge.agents[0] ?? null;
   }
@@ -120,6 +126,15 @@ function resolveBadgeActive(badge: CheckBadgeResult): boolean {
   if (typeof badge.status === "string") {
     return badge.status.toLowerCase() === "active";
   }
+  if (typeof badge.on_chain?.status === "string") {
+    return badge.on_chain.status.toLowerCase() === "active";
+  }
+  if (typeof badge.checks?.status_active === "boolean") {
+    return badge.checks.status_active;
+  }
+  if (typeof badge.badge_valid === "boolean") {
+    return badge.badge_valid;
+  }
   if (typeof badge.valid === "boolean") {
     return badge.valid;
   }
@@ -130,6 +145,11 @@ function resolveBadgeActive(badge: CheckBadgeResult): boolean {
   if (primary) {
     if (typeof primary.is_active === "boolean") return primary.is_active;
     if (typeof primary.status === "string") return primary.status.toLowerCase() === "active";
+    if (typeof primary.on_chain?.status === "string") {
+      return primary.on_chain.status.toLowerCase() === "active";
+    }
+    if (typeof primary.checks?.status_active === "boolean") return primary.checks.status_active;
+    if (typeof primary.badge_valid === "boolean") return primary.badge_valid;
     if (typeof primary.valid === "boolean") return primary.valid;
   }
   return false;
@@ -140,8 +160,10 @@ function resolveOnChainHash(badge: CheckBadgeResult): string | null {
   return normalizeHex(
     badge.metadata_hash_hex ??
       badge.metadata_hash ??
+      badge.on_chain?.metadata_hash_hex ??
       primary?.metadata_hash_hex ??
       primary?.metadata_hash ??
+      primary?.on_chain?.metadata_hash_hex ??
       null,
   );
 }
@@ -281,7 +303,12 @@ export class TrustPolicyGuard {
   ): PolicyCheckResult {
     const onChainHash = resolveOnChainHash(badge);
     const primary = extractPrimaryAgent(badge);
-    const preVerifiedMatch = badge.card_hash_match ?? primary?.card_hash_match ?? null;
+    const preVerifiedMatch =
+      badge.card_hash_match ??
+      badge.checks?.hash_matches_on_chain ??
+      primary?.card_hash_match ??
+      primary?.checks?.hash_matches_on_chain ??
+      null;
 
     const computedHash = input.agentCardRawJson
       ? sha256Hex(input.agentCardRawJson)
@@ -301,12 +328,12 @@ export class TrustPolicyGuard {
       return { passed: true, detail: "Card SHA-256 verified by Concordium Agent Registry MCP" };
     }
 
-    if (preVerifiedMatch === false) {
-      return { passed: false, detail: "Card SHA-256 mismatch reported by Concordium Agent Registry MCP" };
-    }
-
     if (!this.config.requireCardHashMatch) {
       return { passed: true, detail: "Card hash enforcement disabled by policy" };
+    }
+
+    if (preVerifiedMatch === false) {
+      return { passed: false, detail: "Card SHA-256 mismatch reported by Concordium Agent Registry MCP" };
     }
 
     return {

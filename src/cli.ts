@@ -8,8 +8,9 @@ import {
 import { TrustPolicyGuard, sha256Hex } from "./policy-guard.js";
 import { ConcordTrustX402Client, ConcordTrustX402Gateway } from "./x402-gateway.js";
 
-const DEFAULT_DEMO_ACCOUNT = "3XSLuJcXg6xEua6iBPnWacc3iWh93yEDMCqX8FbE3RDSbEnT9P";
-const DEFAULT_SPONSOR_ACCOUNT = "2zqgdLU9hpajqS5W1CWkRLoqCoUnLSt3YGNCaig6LGBbv2usqs";
+const DEFAULT_DEMO_ACCOUNT = "3HW1MTRzWeEcfbCsuuSPRUCkDajDKNKWFazSmdKbbDdJ78qw8s";
+const DEFAULT_SPONSOR_ACCOUNT = "4m2T63WsJEBXdgjAoFNfaKXYLkDuRDDmxmSfRpTS3wLAS2m3HB";
+const DEFAULT_BADGE_TOKEN_ADDRESS = "JyP9U9kRNmTudwdikLrZa";
 const DEFAULT_EVM_ADDRESS = "0xe4c8739bCC488bD98978CE976511735e0499d432";
 const DEFAULT_AGENT_URI =
   "https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json";
@@ -37,7 +38,7 @@ function printHelp(): void {
 
 Usage:
   tsx src/cli.ts status [--network testnet|mainnet|devnet]
-  tsx src/cli.ts verify-badge <badge-or-account> [--network testnet|mainnet|devnet]
+  tsx src/cli.ts verify-badge [badge-or-account] [--network testnet|mainnet|devnet]
   tsx src/cli.ts build-card [--name ...] [--owner ...] [--uri ...] [--evm ...] [--network testnet]
   tsx src/cli.ts simulate-x402 [--amount 50000] [--zkp]
 `);
@@ -58,10 +59,7 @@ async function cmdStatus(args: string[]): Promise<void> {
 }
 
 async function cmdVerifyBadge(args: string[]): Promise<void> {
-  const id = args.find((a) => !a.startsWith("--"));
-  if (!id) {
-    throw new Error("Missing <id>. Usage: tsx src/cli.ts verify-badge <badge-or-account>");
-  }
+  const id = args.find((a) => !a.startsWith("--")) ?? DEFAULT_BADGE_TOKEN_ADDRESS;
   const network = parseNetwork(args);
   const client = new ConcordiumAgentMcpClient({ defaultNetwork: network });
   const badge = await client.checkBadge(id, network);
@@ -180,7 +178,7 @@ async function cmdSimulateX402(args: string[]): Promise<void> {
   try {
     const client = new ConcordTrustX402Client({
       senderAccount: DEFAULT_DEMO_ACCOUNT,
-      agentBadgeId: "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:demo-agent-badge",
+      agentBadgeId: `ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:${DEFAULT_BADGE_TOKEN_ADDRESS}`,
       agentCardSha256Hex: cardHash,
       claimedEvmAddress: DEFAULT_EVM_ADDRESS,
       zkpProof: requireZkp

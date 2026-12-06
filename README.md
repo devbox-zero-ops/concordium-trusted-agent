@@ -7,6 +7,7 @@ Built by **DevBox Zero Ops** for the **Encode Club · Concordium Trusted Agents 
 - **Live Dashboard (GitHub Pages)**: `https://devbox-zero-ops.github.io/concordium-trusted-agent/`
 - **Hosted Agent Card (ERC-8004 + A2A v1.0)**: `https://devbox-zero-ops.github.io/concordium-trusted-agent/agent-card.json`
 - **Live CIS-8004 Badge Verification**: `https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9U9kRNmTudwdikLrZa`
+- **Demo Video (Release `v1.0.0`)**: [`concordtrust-demo.mp4`](https://github.com/devbox-zero-ops/concordium-trusted-agent/releases/download/v1.0.0/concordtrust-demo.mp4) ([GitHub Release `v1.0.0`](https://github.com/devbox-zero-ops/concordium-trusted-agent/releases/tag/v1.0.0))
 - **Production Roadmap**: [PATH_TO_PRODUCTION.md](./PATH_TO_PRODUCTION.md)
 
 ---
@@ -59,10 +60,11 @@ Autonomous agents paying for APIs via HTTP `402` face two unsolved problems on l
 ```text
 concordium-trusted-agent/
 ├── src/
-│   ├── mcp-client.ts        # JSON-RPC 2.0 client for agent-registry-mcp.concordium.com
-│   ├── policy-guard.ts      # CIS-8004 / SHA-256 / CIS-8 / spend-cap / Web3 ID ZKP engine
-│   ├── x402-gateway.ts      # HTTP 402 server & client using @x402/concordium + Protocol 10 sponsored flow
-│   └── cli.ts               # Live CLI: status, verify-badge, build-card, simulate-x402
+│   ├── mcp-client.ts            # JSON-RPC 2.0 client for agent-registry-mcp.concordium.com
+│   ├── policy-guard.ts          # CIS-8004 / SHA-256 / CIS-8 / spend-cap / Web3 ID ZKP engine
+│   ├── accountability-ledger.ts # Tamper-evident SHA-256 hash-chained EU AI Act Art. 12 audit ledger
+│   ├── x402-gateway.ts          # HTTP 402 server & client using @x402/concordium + Protocol 10 sponsored flow
+│   └── cli.ts                   # Live CLI: status, verify-badge, build-card, simulate-x402
 ├── tests/
 │   └── gateway.test.ts      # Unit + live MCP integration tests (Vitest)
 ├── docs/
@@ -97,8 +99,8 @@ npm test
 # 1. Query live Concordium Agent Registry MCP & Indexer telemetry
 npm run cli -- status --network testnet
 
-# 2. Verify a CIS-8004 badge or Concordium account live via MCP
-npm run cli -- verify-badge 3XSLuJcXg6xEua6iBPnWacc3iWh93yEDMCqX8FbE3RDSbEnT9P --network testnet
+# 2. Verify our live CIS-8004 badge #1550 (or owner account 3HW1...qw8s) via MCP
+npm run cli -- verify-badge JyP9U9kRNmTudwdikLrZa --network testnet
 
 # 3. Build a canonical A2A + concordium-badge/v1 Agent Card via MCP
 npm run cli -- build-card --network testnet
@@ -114,6 +116,7 @@ npm run gateway
 # Listening on http://127.0.0.1:4020
 # GET  /health
 # GET  /.well-known/agent-card.json
+# GET  /api/v1/audit-trail
 # POST /api/v1/trusted-inference
 ```
 

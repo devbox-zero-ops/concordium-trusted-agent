@@ -42,17 +42,37 @@ export interface NetworkStatusResult {
   indexer_url?: string;
 }
 
+export interface BadgeOnChainInfo {
+  owner_account?: string;
+  status?: string;
+  agent_uri?: string | null;
+  metadata_hash_hex?: string | null;
+  [key: string]: unknown;
+}
+
+export interface BadgeChecksInfo {
+  on_chain_agent_found?: boolean;
+  status_active?: boolean;
+  has_agent_uri?: boolean;
+  card_fetched?: boolean;
+  hash_matches_on_chain?: boolean;
+  [key: string]: unknown;
+}
+
 export interface BadgeAgentEntry {
   token_id?: string | number;
   token_address?: string;
   owner?: string;
   status?: string;
   is_active?: boolean;
+  badge_valid?: boolean;
   agent_uri?: string | null;
   metadata_hash?: string | null;
   metadata_hash_hex?: string | null;
   card_hash_match?: boolean | null;
   valid?: boolean;
+  on_chain?: BadgeOnChainInfo;
+  checks?: BadgeChecksInfo;
   external_reference?: {
     kind?: string;
     namespace?: string;
@@ -75,9 +95,12 @@ export interface CheckBadgeResult {
   is_active?: boolean;
   status?: string;
   valid?: boolean;
+  badge_valid?: boolean;
   metadata_hash?: string | null;
   metadata_hash_hex?: string | null;
   card_hash_match?: boolean | null;
+  on_chain?: BadgeOnChainInfo;
+  checks?: BadgeChecksInfo;
   external_reference?: BadgeAgentEntry["external_reference"];
   agents?: BadgeAgentEntry[];
   expected?: Record<string, unknown>;

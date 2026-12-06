@@ -47,7 +47,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 function explorerTxUrl(txHash: string): string {
-  return `https://testnet.ccdexplorer.io/transaction/${txHash}`;
+  return `https://ccdexplorer.io/testnet/transaction/${txHash}`;
 }
 
 async function callMcpTool(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
